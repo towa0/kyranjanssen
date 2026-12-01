@@ -21,989 +21,1051 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1917'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23c8402f'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23faf8f4'/%3E%3Crect x='10' y='10' width='12' height='12' fill='%23c8452d'/%3E%3C/svg%3E"
     />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="preload" href="fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <!-- Gambarino is served by Fontshare (ITF FFL). The inline script below adds the
+         stylesheet just after first paint; <noscript> covers the no-JS case. -->
+    <noscript><link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=gambarino@400&amp;display=swap" /></noscript>
     <script>
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-        document.documentElement.classList.add("intro-on", "intro-hold");
+      (function (d, w) {
+        var r = d.documentElement;
+        // Fontshare stylesheet, added one frame after first paint so a third-party
+        // round trip never sits in front of it. amaai.js waits on this promise.
+        var settle;
+        w.amaaiFontCss = new Promise(function (res) {
+          settle = res;
+        });
+        function addFontCss() {
+          var f = d.createElement("link");
+          f.rel = "stylesheet";
+          f.href = "https://api.fontshare.com/v2/css?f[]=gambarino@400&display=swap";
+          f.onload = f.onerror = settle;
+          d.head.appendChild(f);
+        }
+        if (w.requestAnimationFrame) w.requestAnimationFrame(function () { w.setTimeout(addFontCss, 0); });
+        else addFontCss();
+        r.classList.add("js");
+        if (w.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        r.classList.add("motion");
+        try {
+          if (!sessionStorage.getItem("amaai-intro")) r.classList.add("intro");
+        } catch (e) {}
+        // Failsafe: if the motion script never runs, show everything.
+        w.setTimeout(function () {
+          if (!r.classList.contains("ready")) r.classList.remove("motion", "intro");
+        }, 3000);
+      })(document, window);
     </script>
     <style>
+      /* ---------- Fonts ---------- */
+      /* Metric-matched stand-in while Gambarino loads (or if Fontshare is unreachable) */
+      @font-face {
+        font-family: "Gambarino Fallback";
+        src: local("Georgia"), local("Noto Serif"), local("Times New Roman");
+        size-adjust: 94.2%;
+        ascent-override: 114.7%;
+        descent-override: 32.9%;
+        line-gap-override: 10.6%;
+      }
       @font-face {
         font-family: "Newsreader";
-        font-style: normal;
-        font-weight: 400 500;
-        font-display: swap;
-        src: url(fonts/newsreader-latin.woff2) format("woff2");
-      }
-      @font-face {
-        font-family: "Instrument Sans";
-        font-style: normal;
-        font-weight: 400 500;
-        font-display: swap;
-        src: url(fonts/instrument-sans-latin.woff2) format("woff2");
-      }
-      @font-face {
-        font-family: "Noto Serif JP";
-        font-style: normal;
+        /* Static instance: wght 400, opsz 16-28, Latin. 41 KB instead of 132 KB. */
+        src: url(fonts/newsreader-text.woff2) format("woff2");
         font-weight: 400;
+        font-style: normal;
         font-display: swap;
-        src: url(fonts/noto-serif-jp-ame-ma.woff2) format("woff2");
+      }
+      @font-face {
+        font-family: "Newsreader Fallback";
+        src: local("Georgia"), local("Noto Serif"), local("Times New Roman");
+        size-adjust: 92%;
+        ascent-override: 79.9%;
+        descent-override: 28.8%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Departure Mono";
+        src: url(fonts/departure-mono-latin.woff2) format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Departure Mono Fallback";
+        src: local("Courier New"), local("Courier");
+        size-adjust: 106%;
+        ascent-override: 94.3%;
+        descent-override: 25.7%;
+        line-gap-override: 0%;
+      }
+      @font-face {
+        font-family: "Shippori Mincho";
+        src: url(fonts/shippori-mincho-amaai.woff2) format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
         unicode-range: U+9593, U+96E8;
       }
+
+      /* ---------- Tokens ---------- */
       :root {
-        --accent: #c8402f;
+        --paper: #faf8f4;
+        --ink: #1c1b1a;
+        --ink-faded: #6f6a63;
+        --hairline: #e4dfd6;
+        --seal: #c8452d;
+
+        --display: "Gambarino", "Gambarino Fallback", Georgia, serif;
+        --body: "Newsreader", "Newsreader Fallback", Georgia, serif;
+        --mono: "Departure Mono", "Departure Mono Fallback", ui-monospace, monospace;
+        --jp: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+
+        /* Departure Mono only at multiples of 11px */
+        --mono-1: 11px;
+        --mono-2: 22px;
+
+        --ease: cubic-bezier(0.16, 1, 0.3, 1); /* expo.out */
+
+        --margin: clamp(16px, 7vw, 112px);
+        --gutter: clamp(12px, 1.6vw, 24px);
+        --cols: 12;
+        --section-pad: clamp(77px, 10vw, 154px);
+      }
+      @media (max-width: 767px) {
+        :root {
+          --cols: 6;
+        }
+      }
+      /* The palette is paper and ink by design; the page has no dark variant. */
+      :root {
+        color-scheme: light;
+      }
+
+      /* ---------- Base ---------- */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
       }
       html {
-        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
       body {
         margin: 0;
-        background: #faf8f4;
-        color: #1b1917;
-        font-family: "Instrument Sans", sans-serif;
+        background-color: var(--paper);
+        /* Paper grain: static fractal noise, 3% */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .106 0 0 0 0 .102 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+        color: var(--ink);
+        font-family: var(--body);
+        font-size: 18px;
+        line-height: 1.6;
+        font-kerning: normal;
         -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+      ::selection {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ol {
+        margin: 0;
+      }
+      ol {
+        padding: 0;
+        list-style: none;
       }
       a {
         color: inherit;
-        text-decoration: underline;
-        text-decoration-color: #e4dfd7;
-        text-underline-offset: 4px;
-        text-decoration-thickness: 1px;
-        transition: text-decoration-color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      a:hover {
-        text-decoration-color: var(--accent);
+        text-decoration: none;
       }
       :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 3px;
+        outline: 2px solid var(--seal);
+        outline-offset: 4px;
+        border-radius: 0;
       }
+      main:focus {
+        outline: none;
+      }
+
+      .mono {
+        font-family: var(--mono);
+        font-size: var(--mono-1);
+        line-height: 22px;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        font-variant-ligatures: none;
+      }
+      .faded {
+        color: var(--ink-faded);
+      }
+
+      /* Brush-stroke link underline. Draws left to right, retracts toward the right. */
+      .ink-link {
+        position: relative;
+        display: inline-block;
+      }
+      .ink-link::after {
+        content: "";
+        position: absolute;
+        left: -0.04em;
+        right: -0.04em;
+        bottom: -0.06em;
+        height: max(3px, 0.09em);
+        background: var(--seal);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.2C18 3.4 41 3.9 63 3.6 92 3.1 120 2.4 148 2.9 168 3.2 186 3.9 199 3.1L198.6 5.6C181 6.4 160 5.8 139 6 109 6.3 80 6.9 52 6.6 33 6.4 15 6.9 1.4 7.2Z'/%3E%3C/svg%3E")
+          center / 100% 100% no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5.2C18 3.4 41 3.9 63 3.6 92 3.1 120 2.4 148 2.9 168 3.2 186 3.9 199 3.1L198.6 5.6C181 6.4 160 5.8 139 6 109 6.3 80 6.9 52 6.6 33 6.4 15 6.9 1.4 7.2Z'/%3E%3C/svg%3E")
+          center / 100% 100% no-repeat;
+        transform: scaleX(0);
+        transform-origin: right center;
+        transition: transform 0.7s var(--ease);
+        pointer-events: none;
+      }
+      .ink-link:hover::after,
+      .ink-link:focus-visible::after {
+        transform: scaleX(1);
+        transform-origin: left center;
+      }
+      /* Inline links in running text keep a quiet underline so they never rely on colour alone */
+      .inline-link {
+        text-decoration: underline;
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.22em;
+        text-decoration-color: var(--ink-faded);
+      }
+      .inline-link:hover,
+      .inline-link:focus-visible {
+        text-decoration-color: transparent;
+      }
+
       .skip {
         position: fixed;
-        top: 12px;
-        left: 12px;
-        z-index: 200;
-        padding: 10px 16px;
-        background: #1b1917;
-        color: #faf8f4;
-        font-size: 14px;
-        text-decoration: none;
+        top: 11px;
+        left: 11px;
+        z-index: 50;
+        padding: 11px 16px;
+        background: var(--ink);
+        color: var(--paper);
         transform: translateY(-200%);
       }
       .skip:focus {
         transform: none;
       }
-      ::selection {
-        background: #e4dfd7;
-      }
-      @keyframes wipeUp {
-        from {
-          transform: translateY(110%);
-        }
-        to {
-          transform: translateY(0);
-        }
-      }
-      @keyframes sealIn {
-        from {
-          opacity: 0;
-          transform: scale(0.6);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-        * {
-          animation-duration: 0.01ms !important;
-          animation-delay: 0ms !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-      .page {
-        min-height: 100vh;
-        position: relative;
-      }
-      .spine {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: clamp(14px, 4vw, 56px);
-        width: 1px;
-        background: #e4dfd7;
-      }
-      .wrap {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 0 clamp(32px, 9vw, 110px);
-      }
-      nav {
-        display: flex;
-        align-items: baseline;
-        justify-content: end;
-        gap: 24px;
-        padding-top: 44px;
-        flex-wrap: wrap;
-      }
-      .brand {
-        font-size: 13px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #6b665f;
-      }
-      .navlinks {
-        display: flex;
-        gap: 32px;
-      }
-      .navlink {
-        font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        text-decoration: none;
-        color: #6b665f;
-        position: relative;
-        transition: color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .navlink:hover {
-        color: #1b1917;
-      }
-      .navdot {
-        position: absolute;
-        left: -13px;
-        top: 4px;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: var(--accent);
-        opacity: 0;
-        transition: opacity 0.4s;
-      }
-      header {
-        padding: clamp(120px, 18vh, 200px) 0 clamp(100px, 14vh, 160px) 0;
-      }
-      h1 {
-        margin: 0;
-        font-family: "Newsreader", serif;
-        font-weight: 400;
-        font-size: clamp(52px, 9.5vw, 118px);
-        line-height: 1.04;
-        letter-spacing: -0.015em;
-      }
-      h1 .clip {
-        display: block;
-        overflow: hidden;
-      }
-      h1 .line {
-        display: block;
-        animation: wipeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-      }
-      .seal {
-        display: inline-block;
-        width: 0.13em;
-        height: 0.13em;
-        border-radius: 50%;
-        background: var(--accent);
-        margin-left: 0.18em;
-        animation: sealIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.9s both;
-      }
-      .lede {
-        overflow: hidden;
-        margin-top: 44px;
-      }
-      .lede p {
-        margin: 0;
-        animation: wipeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.24s both;
-        font-size: clamp(17px, 2vw, 21px);
-        line-height: 1.7;
-        max-width: 46ch;
-        color: #1b1917;
-      }
-      section {
-        border-top: 1px solid #e4dfd7;
-        padding: clamp(72px, 10vh, 130px) 0 clamp(80px, 12vh, 150px) 0;
-      }
-      .eyebrow {
-        margin: 0 0 64px 0;
-        font-size: 12px;
-        font-weight: 500;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #6b665f;
-      }
-      .grid2 {
+
+      /* ---------- Grid ---------- */
+      .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: clamp(48px, 6vw, 88px);
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        column-gap: var(--gutter);
+        padding-inline: var(--margin);
+      }
+      .section {
+        position: relative;
+        padding-block: var(--section-pad);
       }
       .rule {
-        height: 1px;
-        background: #e4dfd7;
-        margin-bottom: 32px;
-        transform: scaleX(0);
-        transform-origin: left;
-      }
-      .num {
-        font-family: "Newsreader", serif;
-        font-size: 48px;
-        color: #6b665f;
-        line-height: 1;
-      }
-      .service h3 {
-        font-family: "Newsreader", serif;
-        font-weight: 500;
-        font-size: 27px;
-        margin: 20px 0 14px 0;
-      }
-      .service p {
-        margin: 0;
-        font-size: 15.5px;
-        line-height: 1.75;
-        color: #1b1917;
-        max-width: 44ch;
-      }
-      #work .eyebrow {
-        margin-bottom: 56px;
-      }
-      .worklist {
-        border-bottom: 1px solid #e4dfd7;
-      }
-      .workrow {
-        position: relative;
-        padding: 30px 0;
-        border-top: 1px solid #e4dfd7;
-        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        outline-offset: 6px;
-        cursor: default;
-      }
-      .mark {
-        position: absolute;
-        left: -26px;
-        top: 42px;
-        width: 14px;
-        height: 2px;
-        background: var(--accent);
-        opacity: 0;
-        transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .workhead {
-        display: flex;
-        align-items: baseline;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-      .worktitle {
-        margin: 0;
-        font-family: "Newsreader", serif;
-        font-weight: 400;
-        font-size: clamp(23px, 3vw, 29px);
-        transition: color 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .spacer {
-        flex: 1;
-      }
-      .tag {
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #6b665f;
-      }
-      .year {
-        font-size: 13px;
-        color: #6b665f;
-        font-variant-numeric: tabular-nums;
-      }
-      .desc {
-        margin: 8px 0 0 0;
-        font-size: 15px;
-        line-height: 1.7;
-        color: #6b665f;
-        max-width: 60ch;
-      }
-      .detailwrap {
-        display: grid;
-        grid-template-rows: 0fr;
-        opacity: 0;
-        transition:
-          grid-template-rows 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-          opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .detail {
-        margin: 0;
-        padding-top: 10px;
-        font-size: 15px;
-        line-height: 1.7;
-        color: #1b1917;
-        max-width: 60ch;
-        overflow: hidden;
-      }
-      .colophon {
-        margin: 40px 0 0 0;
-        font-size: 14px;
-        color: #6b665f;
-        line-height: 1.7;
-      }
-      .colophon .kanji {
-        font-family: "Noto Serif JP", serif;
-        margin-right: 10px;
-      }
-      .colophon a {
-        color: #1b1917;
-      }
-      #about {
-        position: relative;
-        overflow: visible;
-      }
-      .glyph {
-        position: absolute;
-        right: -4%;
-        top: -40px;
-        font-family: "Noto Serif JP", serif;
-        font-size: clamp(220px, 34vw, 420px);
-        line-height: 1;
-        color: #1b1917;
-        opacity: 0.04;
-        pointer-events: none;
-        user-select: none;
-        will-change: transform;
-      }
-      .twocol {
-        position: relative;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
-        gap: clamp(32px, 5vw, 72px);
-      }
-      .twocol p {
-        margin: 0 0 26px 0;
-        font-size: clamp(16px, 1.8vw, 18px);
-        line-height: 1.75;
-        max-width: 62ch;
-      }
-      .twocol p:last-child {
-        margin-bottom: 0;
-      }
-      #contact .pitch {
-        margin: 0 0 36px 0;
-        font-family: "Newsreader", serif;
-        font-size: clamp(24px, 3.4vw, 34px);
-        line-height: 1.4;
-        max-width: 24ch;
-      }
-      .contactlinks {
-        display: flex;
-        gap: 36px;
-        flex-wrap: wrap;
-      }
-      .contactlinks a {
-        font-size: 15px;
-      }
-      .pattern {
         display: block;
-        margin-top: clamp(64px, 9vh, 110px);
-      }
-      footer {
-        border-top: 1px solid #e4dfd7;
-        padding: 32px 0 44px 0;
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 16px;
-      }
-      .footname {
-        font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: #6b665f;
-      }
-      .dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--accent);
-        display: inline-block;
-      }
-      /* Intro: rain falls, 雨 inks in, seal stamps, curtain lifts in strips */
-      .intro {
-        display: none;
-      }
-      .intro-hold body {
-        overflow: hidden;
-      }
-      .intro-on .intro {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 100;
-        pointer-events: none;
-      }
-      .intro-hold h1 .line,
-      .intro-hold .seal,
-      .intro-hold .lede p {
-        animation-play-state: paused;
-      }
-      .intro-strips {
-        position: absolute;
-        inset: 0;
-        display: flex;
-      }
-      .intro-strips span {
-        flex: 1;
-        height: 100%;
-        margin-right: -1px;
-        background: #1b1917;
-        transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1);
-      }
-      .intro.leave .intro-strips span {
-        transform: translateY(-101%);
-      }
-      .intro-stage {
-        position: absolute;
-        inset: 0;
-        transition:
-          opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
-          transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .intro.leave .intro-stage {
-        opacity: 0;
-        transform: translateY(-40px);
-      }
-      .intro-rain {
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-      }
-      .intro-rain i {
         position: absolute;
         top: 0;
+        left: var(--margin);
+        right: var(--margin);
+        height: 1px;
+        background: var(--hairline);
+        transform-origin: left center;
+      }
+      .rule--row {
+        position: static;
+        grid-column: 1 / -1;
+      }
+      .index {
+        position: absolute;
+        left: 0;
+        width: var(--margin);
+        text-align: center;
+        color: var(--ink-faded);
+      }
+      .section-head {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: baseline;
+        gap: 0;
+        margin-bottom: clamp(44px, 5vw, 88px);
+        color: var(--ink-faded);
+      }
+      .section-head .index {
+        top: var(--section-pad);
+      }
+      @media (max-width: 767px) {
+        .section-head .index {
+          position: static;
+          width: auto;
+          text-align: left;
+          margin-right: 22px;
+        }
+      }
+
+      /* ---------- Rain gauge ---------- */
+      .gauge {
+        display: none;
+      }
+      .js .gauge {
+        display: block;
+        position: fixed;
+        z-index: 5;
+        top: 0;
+        bottom: 0;
+        left: calc(var(--margin) * 0.22);
         width: 1px;
-        background: linear-gradient(
-          to bottom,
-          rgba(250, 248, 244, 0),
-          rgba(250, 248, 244, 0.35)
-        );
-        animation: rainFall linear infinite;
+        background: var(--hairline);
+        pointer-events: none;
       }
-      @keyframes rainFall {
-        from {
-          transform: translateY(-120%);
-        }
-        to {
-          transform: translateY(110vh);
-        }
-      }
-      .intro-center {
+      .gauge span {
         position: absolute;
         inset: 0;
-        display: grid;
-        place-items: center;
+        background: var(--ink);
+        transform: scaleY(0);
+        transform-origin: top center;
       }
-      .intro-mark {
+      @media (max-width: 767px) {
+        .js .gauge {
+          left: 6px;
+        }
+      }
+
+      /* ---------- Nav ---------- */
+      .top {
+        position: absolute;
+        z-index: 3;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding-top: 33px;
+      }
+      .nav {
+        grid-column: 7 / -1;
+        display: flex;
+        justify-content: flex-end;
+        gap: 33px;
+      }
+      @media (max-width: 767px) {
+        .top {
+          padding-top: 22px;
+        }
+        .nav {
+          grid-column: 1 / -1;
+          gap: 22px;
+        }
+      }
+      .nav a {
+        padding-block: 11px;
+      }
+
+      /* ---------- Hero ---------- */
+      .hero {
         position: relative;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding-top: 132px;
+        padding-bottom: 33px;
+        overflow: hidden;
       }
-      .intro-kanji {
+      .hero-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .hero .grid {
+        position: relative;
+        z-index: 1;
+        row-gap: 0;
+      }
+      .hero-name {
+        grid-column: 1 / -1;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(4rem, 15vw, 14rem);
+        line-height: 0.88;
+        letter-spacing: -0.035em;
+        margin-left: -0.05em;
+      }
+      .hero-name .l {
         display: block;
-        font-family: "Noto Serif JP", serif;
-        font-size: clamp(120px, 24vw, 260px);
-        line-height: 1;
-        color: #faf8f4;
-        clip-path: inset(0 0 100% 0);
-        filter: blur(8px);
-        animation: inkIn 1.2s cubic-bezier(0.65, 0, 0.35, 1) 0.15s forwards;
+        white-space: nowrap;
       }
-      @keyframes inkIn {
-        60% {
-          filter: blur(0);
-        }
-        to {
-          clip-path: inset(0 0 0 0);
-          filter: blur(0);
-        }
+      .hero-name .l2 {
+        padding-left: 1.18em;
       }
-      .intro-stamp {
-        position: absolute;
-        right: -0.18em;
-        bottom: 0.04em;
-        width: 0.2em;
-        height: 0.2em;
-        font-size: clamp(120px, 24vw, 260px);
-        border-radius: 50%;
-        background: var(--accent);
-        opacity: 0;
-        animation: stamp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.25s forwards;
+      .tagline {
+        grid-column: 8 / span 4;
+        margin-top: clamp(33px, 4vw, 66px);
+        font-size: clamp(19px, 1.65vw, 24px);
+        line-height: 1.4;
+        max-width: 26ch;
+        text-wrap: balance;
       }
-      @keyframes stamp {
-        from {
-          opacity: 0;
-          transform: scale(2.4);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
-      }
-      .intro-meta {
-        position: absolute;
-        left: clamp(16px, 4vw, 56px);
-        right: clamp(16px, 4vw, 56px);
-        bottom: clamp(24px, 5vh, 48px);
+      .hero-foot {
+        grid-column: 1 / -1;
         display: flex;
         justify-content: space-between;
-        font-size: 12px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: rgba(250, 248, 244, 0.55);
-        font-variant-numeric: tabular-nums;
+        align-items: baseline;
+        margin-top: clamp(88px, 14vh, 176px);
+        color: var(--ink-faded);
       }
-      .intro-bar {
+      .location {
+        font-family: var(--mono);
+        font-size: var(--mono-1);
+        line-height: 22px;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .amaai {
+        position: absolute;
+        z-index: 2;
+        top: 132px;
+        right: calc(var(--margin) / 2);
+        transform: translateX(50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        margin: 0;
+      }
+      .amaai span {
+        writing-mode: vertical-rl;
+        font-family: var(--jp);
+        font-size: 22px;
+        line-height: 1;
+        letter-spacing: 0.35em;
+        color: var(--ink);
+      }
+      .seal {
+        display: block;
+        width: 11px;
+        height: 11px;
+        background: var(--seal);
+      }
+      @media (max-width: 1023px) {
+        .tagline {
+          grid-column: 6 / -1;
+        }
+      }
+      @media (max-width: 767px) {
+        .hero {
+          min-height: 92vh;
+          min-height: 92svh;
+          padding-top: 154px;
+          justify-content: flex-start;
+        }
+        .hero .grid {
+          flex: 1;
+          grid-template-rows: auto auto 1fr;
+        }
+        .hero-foot {
+          align-self: end;
+        }
+        /* "Janssen" + 0.7em indent measures ~3.6em; 23vw keeps it (and the fallback) inside the 7vw margins */
+        .hero-name {
+          font-size: clamp(4rem, 23vw, 9rem);
+        }
+        .hero-name .l2 {
+          padding-left: 0.7em;
+        }
+        .tagline {
+          grid-column: 2 / -1;
+          font-size: 19px;
+        }
+        .amaai {
+          top: 88px;
+          right: 22px;
+          transform: none;
+        }
+        .amaai span {
+          font-size: 22px;
+        }
+      }
+
+      /* ---------- What I do ---------- */
+      .services {
+        grid-column: 1 / -1;
+      }
+      .service {
+        display: grid;
+        grid-template-columns: subgrid;
+        grid-column: 1 / -1;
+        padding-block: clamp(33px, 4vw, 55px);
+        position: relative;
+      }
+      .services {
+        display: grid;
+        grid-template-columns: subgrid;
+      }
+      .service + .service,
+      .service:first-child {
+        border-top: 0;
+      }
+      .service .rule {
+        left: 0;
+        right: 0;
+      }
+      .service-num {
+        grid-column: 1 / span 1;
+        color: var(--ink-faded);
+        padding-top: 0.9em;
+      }
+      .service h3 {
+        grid-column: 2 / span 7;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(2.5rem, 5.2vw, 5rem);
+        text-wrap: balance;
+        line-height: 0.95;
+        letter-spacing: -0.025em;
+        transition: transform 0.9s var(--ease);
+      }
+      .service p {
+        grid-column: 9 / -1;
+        max-width: 34ch;
+        padding-top: 0.35em;
+      }
+      .stack {
+        font-family: var(--mono);
+        font-size: var(--mono-1);
+        line-height: 1;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: var(--ink-faded);
+        white-space: normal;
+      }
+      .stack .w {
+        display: inline-block;
+        overflow: hidden;
+        vertical-align: baseline;
+      }
+      .stack .w > span {
+        display: inline-block;
+      }
+      @media (hover: hover) {
+        .service:hover h3,
+        .service:focus-within h3 {
+          transform: translateX(0.35em);
+        }
+      }
+      @media (max-width: 1023px) {
+        .service h3 {
+          grid-column: 2 / -1;
+        }
+        .service p {
+          grid-column: 2 / -1;
+          margin-top: 22px;
+          max-width: 46ch;
+        }
+      }
+      @media (max-width: 767px) {
+        .service-num {
+          grid-column: 1 / -1;
+          padding-top: 0;
+          margin-bottom: 11px;
+        }
+        .service h3,
+        .service p {
+          grid-column: 1 / -1;
+        }
+        .service h3 {
+          font-size: clamp(2.5rem, 12vw, 3.5rem);
+        }
+      }
+
+      /* ---------- Selected work ---------- */
+      .work-list {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+      }
+      .work {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        position: relative;
+        padding-block: clamp(28px, 3vw, 44px);
+        align-items: baseline;
+      }
+      .work .rule {
+        left: 0;
+        right: 0;
+      }
+      .work:last-child::after {
+        content: "";
         position: absolute;
         left: 0;
         right: 0;
-        bottom: -14px;
+        bottom: 0;
         height: 1px;
-        background: var(--accent);
-        transform: scaleX(0);
-        transform-origin: left;
-        animation: barFill 1.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        background: var(--hairline);
       }
-      @keyframes barFill {
-        to {
-          transform: scaleX(1);
+      .work-year {
+        grid-column: 1 / span 1;
+        grid-row: 1;
+        color: var(--ink-faded);
+      }
+      .work h3 {
+        grid-column: 2 / span 5;
+        grid-row: 1;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(2rem, 3.6vw, 3.5rem);
+        line-height: 1;
+        letter-spacing: -0.02em;
+        transition: transform 0.9s var(--ease);
+      }
+      .work-text {
+        grid-column: 7 / span 5;
+        grid-row: 1;
+        font-size: 17px;
+        line-height: 1.55;
+      }
+      .work-text p + p {
+        margin-top: 6px;
+      }
+      .work-tag {
+        grid-column: 12 / span 1;
+        grid-row: 1;
+        text-align: right;
+        color: var(--ink-faded);
+      }
+      @media (hover: hover) {
+        .work:hover h3 {
+          transform: translateX(0.18em);
         }
       }
-      [data-reveal] {
-        opacity: 0;
-        transform: translateY(12px) scale(0.98);
+      .colophon {
+        grid-column: 7 / span 5;
+        margin-top: clamp(44px, 5vw, 66px);
+        font-size: 17px;
+        color: var(--ink-faded);
+      }
+      .colophon a {
+        color: var(--ink);
+      }
+      @media (max-width: 1023px) {
+        .work h3 {
+          grid-column: 2 / span 5;
+        }
+        .work-text {
+          grid-column: 7 / -1;
+          grid-row: 1 / span 2;
+        }
+        .work-tag {
+          grid-column: 2 / span 5;
+          grid-row: 2;
+          align-self: start;
+          text-align: left;
+          margin-top: 11px;
+        }
+      }
+      @media (max-width: 767px) {
+        .work {
+          row-gap: 11px;
+        }
+        .work-year {
+          grid-column: 1 / span 3;
+          grid-row: 1;
+        }
+        .work-tag {
+          grid-column: 4 / -1;
+          grid-row: 1;
+          text-align: right;
+          margin-top: 0;
+        }
+        .work h3 {
+          grid-column: 1 / -1;
+          grid-row: 2;
+          font-size: clamp(2rem, 10vw, 2.75rem);
+        }
+        .work-text {
+          grid-column: 1 / -1;
+          grid-row: 3 / span 1;
+          margin-top: 4px;
+        }
+        .colophon {
+          grid-column: 1 / -1;
+        }
+      }
+
+      /* ---------- About ---------- */
+      .about-body {
+        grid-column: 2 / span 9;
+      }
+      .about-body p + p {
+        margin-top: 1.2em;
+      }
+      .lead {
+        display: block;
+        font-family: var(--display);
+        font-size: clamp(1.75rem, 3vw, 2.75rem);
+        line-height: 1.12;
+        letter-spacing: -0.015em;
+        margin-bottom: 1.1em;
+        max-width: 30ch;
+        text-wrap: pretty;
+      }
+      .about-body .rest,
+      .about-body .second {
+        display: block;
+        max-width: 36ch;
+        margin-left: auto;
+      }
+      @media (max-width: 1023px) {
+        .about-body {
+          grid-column: 2 / -1;
+        }
+        .about-body .rest,
+        .about-body .second {
+          margin-left: 0;
+        }
+      }
+      @media (max-width: 767px) {
+        .about-body {
+          grid-column: 1 / -1;
+        }
+      }
+
+      /* ---------- Contact ---------- */
+      .pitch {
+        grid-column: 2 / span 7;
+        font-family: var(--display);
+        font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+        line-height: 1.08;
+        letter-spacing: -0.015em;
+        max-width: 18ch;
+      }
+      .contact-links {
+        list-style: none;
+        padding: 0;
+        margin-bottom: 0;
+        grid-column: 1 / -1;
+        margin-top: clamp(66px, 9vw, 132px);
+        display: grid;
+      }
+      .contact-links li {
+        position: relative;
+        border-top: 1px solid var(--hairline);
+      }
+      .contact-links li:last-child {
+        border-bottom: 1px solid var(--hairline);
+      }
+      .contact-links li:nth-child(2) {
+        text-align: right;
+      }
+      .big-link {
+        font-family: var(--display);
+        /* LinkedIn measures 3.73em; fill the content width */
+        font-size: calc((100vw - 2 * var(--margin)) / 3.5);
+        line-height: 1;
+        letter-spacing: -0.035em;
+        padding-block: 0.04em 0.1em;
+        margin-left: -0.03em;
+      }
+      .big-link::after {
+        bottom: 0.1em;
+        height: 0.035em;
+      }
+      @media (max-width: 767px) {
+        .pitch {
+          grid-column: 1 / -1;
+        }
+      }
+
+      /* ---------- Footer ---------- */
+      .footer {
+        padding-block: 33px 44px;
+        color: var(--ink-faded);
+      }
+      .footer p {
+        grid-column: 1 / -1;
+      }
+
+      /* ---------- Motion states (only when JS + motion allowed) ---------- */
+      .motion .hero-name,
+      .motion .amaai,
+      .motion .tagline,
+      .motion .hero-foot {
+        visibility: hidden;
+      }
+      .motion .rule {
+        transform: scaleX(0);
+      }
+      .intro .page {
+        clip-path: circle(0% at 50% 50%);
+      }
+      .intro body {
+        overflow: hidden;
+      }
+      .drop {
+        display: none;
+      }
+      /* The drop already hanging at the top edge on first paint, before any JS.
+         The intro canvas takes over from it in place. */
+      .drop-seed {
+        display: none;
+      }
+      .intro .drop-seed {
+        display: block;
+        position: fixed;
+        z-index: 41;
+        left: calc(50% - 5px);
+        top: 9px;
+        pointer-events: none;
+      }
+      .intro .drop {
+        display: block;
+        position: fixed;
+        z-index: 40;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      /* Mask for the rising name. clip-path extends past the line box without
+         touching layout, so removing it afterwards cannot shift anything. */
+      .hero-name.rising .l {
+        clip-path: inset(-0.2em -0.3em -0.26em -0.3em);
+      }
+      .hero-name .c {
+        display: inline-block;
+        will-change: transform;
+      }
+      .stack .w {
+        padding-bottom: 0.2em;
+        margin-bottom: -0.2em;
+      }
+      [data-lines] .split-mask {
+        display: block;
+        overflow: visible !important;
+        clip-path: inset(-0.2em -0.3em -0.24em -0.3em);
+      }
+      .split-line {
+        display: block;
+      }
+      .fx {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
       }
     </style>
+    <script src="vendor/gsap.min.js" defer></script>
+    <script src="vendor/ScrollTrigger.min.js" defer></script>
+    <script src="vendor/SplitText.min.js" defer></script>
+    <script src="amaai.js" defer></script>
   </head>
   <body>
-    <div class="intro" id="intro" aria-hidden="true">
-      <div class="intro-strips">
-        <span></span><span></span><span></span><span></span><span></span
-        ><span></span>
-      </div>
-      <div class="intro-stage">
-        <div class="intro-rain" id="introRain"></div>
-        <div class="intro-center">
-          <div class="intro-mark">
-            <span class="intro-kanji">雨</span>
-            <span class="intro-stamp"></span>
-          </div>
-        </div>
-        <div class="intro-meta">
-          <span>Kyran Janssen</span>
-          <span id="introCount">000</span>
-          <span class="intro-bar"></span>
-        </div>
-      </div>
-    </div>
-    <a class="skip" href="#main">Skip to content</a>
+    <svg class="drop-seed" aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4.6" fill="#1c1b1a" /></svg>
+    <canvas class="drop" aria-hidden="true"></canvas>
+    <svg class="fx" aria-hidden="true" focusable="false">
+      <filter id="bleed" x="-10%" y="-20%" width="120%" height="150%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="7" result="fibre" />
+        <feDisplacementMap in="SourceGraphic" in2="fibre" scale="0" xChannelSelector="R" yChannelSelector="G" result="wet" />
+        <feGaussianBlur in="wet" stdDeviation="0" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" />
+      </filter>
+    </svg>
+    <a class="skip mono" href="#main">Skip to content</a>
+    <div class="gauge" aria-hidden="true"><span></span></div>
+
     <div class="page">
-      <div class="spine" aria-hidden="true"></div>
-      <div class="wrap">
-        <nav aria-label="Main">
-          <!-- <span class="brand">Kyran Janssen</span> -->
-          <div class="navlinks">
-            <a class="navlink" href="#work" data-nav="work"
-              ><span class="navdot" data-navdot aria-hidden="true"></span
-              >Work</a
-            >
-            <a class="navlink" href="#about" data-nav="about"
-              ><span class="navdot" data-navdot aria-hidden="true"></span
-              >About</a
-            >
-            <a class="navlink" href="#contact" data-nav="contact"
-              ><span class="navdot" data-navdot aria-hidden="true"></span
-              >Contact</a
-            >
+      <div class="top">
+        <nav class="grid" aria-label="Main">
+          <div class="nav mono">
+            <a class="ink-link" href="#work">Work</a>
+            <a class="ink-link" href="#about">About</a>
+            <a class="ink-link" href="#contact">Contact</a>
           </div>
         </nav>
+      </div>
 
-        <main id="main" tabindex="-1">
-        <header>
-          <h1>
-            <span class="clip"
-              ><span class="line" style="animation-delay: 0.08s"
-                >Kyran</span
-              ></span
-            >
-            <span class="clip"
-              ><span class="line" style="animation-delay: 0.16s"
-                >Janssen<span class="seal" aria-hidden="true"></span></span
-            ></span>
-          </h1>
-          <div class="lede">
-            <p>
-              Web and app development, and the automation behind it.<br />Based in Finland,
-              working worldwide.
-            </p>
+      <main id="main" tabindex="-1">
+        <header class="hero">
+          <canvas class="hero-canvas" aria-hidden="true"></canvas>
+          <p class="amaai" aria-hidden="true"><span>雨間</span><i class="seal"></i></p>
+          <div class="grid">
+            <h1 class="hero-name">
+              <span class="l l1">Kyran</span>
+              <span class="l l2">Janssen</span>
+            </h1>
+            <p class="tagline">Web and app development, and the automation behind it.</p>
+            <div class="hero-foot">
+              <p class="location">Based in Finland, working worldwide.</p>
+            </div>
           </div>
         </header>
 
-        <section aria-labelledby="wid-h">
-          <h2 id="wid-h" class="eyebrow" data-reveal>What I do</h2>
-          <div class="grid2">
-            <div class="service" data-reveal>
-              <div class="rule" data-rule></div>
-              <span class="num">01</span>
-              <h3>Building for the web</h3>
-              <p>
-                Product sites, web apps, ecommerce, platforms built on a CMS.
-                Next.js, TypeScript, React, Tailwind, Sanity. Design through
-                deploy.
-              </p>
+        <section class="section" aria-labelledby="wid-h">
+          <span class="rule" aria-hidden="true"></span>
+          <div class="grid">
+            <div class="section-head">
+              <span class="index mono" aria-hidden="true">01</span>
+              <h2 id="wid-h" class="mono">What I do</h2>
             </div>
-            <div class="service" data-reveal>
-              <div class="rule" data-rule></div>
-              <span class="num">02</span>
-              <h3>Automation and scraping</h3>
-              <p>
-                Large scale collection systems, structured enrichment, proxy
-                infrastructure. Pipelines that run tens of thousands to millions
-                of records cleanly. Python.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section id="work" aria-labelledby="work-h">
-          <h2 id="work-h" class="eyebrow" data-reveal>Selected work</h2>
-          <div class="worklist" id="worklist"></div>
-          <p class="colophon" data-reveal>
-            <span class="kanji" aria-hidden="true">雨</span>Several of these
-            live under <a href="https://www.rainvalley.nl" target="_blank" rel="noopener">Rainvalley</a>, my solo software studio.
-          </p>
-        </section>
-
-        <section id="about" aria-labelledby="about-h">
-          <span class="glyph" id="glyph-ma" aria-hidden="true">間</span>
-          <div class="twocol">
-            <h2
-              id="about-h"
-              class="eyebrow"
-              data-reveal
-              style="margin-bottom: 0"
-            >
-              About
-            </h2>
-            <div data-reveal>
-              <p>
-                Four years owning the frontend across high traffic platforms, while building and shipping my own
-                products on the side, from comparison engines to coordination
-                software. I prefer software that lasts: built calmly, documented
-                properly, no ceremony.
-              </p>
-              <p>
-                Open to work, and to problems that are more interesting than
-                they look.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" aria-labelledby="contact-h">
-          <div class="twocol">
-            <h2
-              id="contact-h"
-              class="eyebrow"
-              data-reveal
-              style="margin-bottom: 0"
-            >
-              Contact
-            </h2>
-            <div data-reveal>
-              <p class="pitch">
-                If you have something worth building, or worth automating,
-                write.
-              </p>
-              <div class="contactlinks">
-                <a href="https://linkedin.com/in/kyranjanssen">LinkedIn</a>
-                <a href="https://github.com/towa0">GitHub</a>
+            <div class="services">
+              <div class="service">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="service-num mono">01</span>
+                <h3 data-lines>Building for the web</h3>
+                <p>
+                  Product sites, web apps, ecommerce, platforms built on a CMS.
+                  <span class="stack">Next.js, TypeScript, React, Tailwind, Sanity.</span>
+                  Design through deploy.
+                </p>
+              </div>
+              <div class="service">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="service-num mono">02</span>
+                <h3 data-lines>Automation and scraping</h3>
+                <p>
+                  Large scale collection systems, structured enrichment, proxy
+                  infrastructure. Pipelines that run tens of thousands to millions
+                  of records cleanly. <span class="stack">Python.</span>
+                </p>
               </div>
             </div>
           </div>
-          <svg
-            class="pattern"
-            aria-hidden="true"
-            width="100%"
-            height="72"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <pattern
-                id="seigaiha"
-                width="80"
-                height="40"
-                patternUnits="userSpaceOnUse"
-              >
-                <g fill="none" stroke="#1B1917" stroke-opacity="0.07">
-                  <circle cx="0" cy="0" r="38"></circle>
-                  <circle cx="0" cy="0" r="28"></circle>
-                  <circle cx="0" cy="0" r="18"></circle>
-                  <circle cx="0" cy="0" r="8"></circle>
-                  <circle cx="80" cy="0" r="38"></circle>
-                  <circle cx="80" cy="0" r="28"></circle>
-                  <circle cx="80" cy="0" r="18"></circle>
-                  <circle cx="80" cy="0" r="8"></circle>
-                  <circle cx="40" cy="20" r="38"></circle>
-                  <circle cx="40" cy="20" r="28"></circle>
-                  <circle cx="40" cy="20" r="18"></circle>
-                  <circle cx="40" cy="20" r="8"></circle>
-                  <circle cx="0" cy="40" r="38"></circle>
-                  <circle cx="0" cy="40" r="28"></circle>
-                  <circle cx="0" cy="40" r="18"></circle>
-                  <circle cx="0" cy="40" r="8"></circle>
-                  <circle cx="80" cy="40" r="38"></circle>
-                  <circle cx="80" cy="40" r="28"></circle>
-                  <circle cx="80" cy="40" r="18"></circle>
-                  <circle cx="80" cy="40" r="8"></circle>
-                </g>
-              </pattern>
-            </defs>
-            <rect width="100%" height="72" fill="url(#seigaiha)"></rect>
-          </svg>
         </section>
 
-        </main>
+        <section id="work" class="section" aria-labelledby="work-h">
+          <span class="rule" aria-hidden="true"></span>
+          <div class="grid">
+            <div class="section-head">
+              <span class="index mono" aria-hidden="true">02</span>
+              <h2 id="work-h" class="mono">Selected work</h2>
+            </div>
+            <ol class="work-list">
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2024</span>
+                <h3 data-lines>Koffiemeister</h3>
+                <div class="work-text">
+                  <p>Coffee machine comparison platform.</p>
+                  <p class="faded">Next.js + Sanity. 40+ machines, a personalised recommendation engine, and the content pipeline that keeps it current.</p>
+                </div>
+                <span class="work-tag mono">Product</span>
+              </li>
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2025</span>
+                <h3 data-lines>StilteZorg</h3>
+                <div class="work-text">
+                  <p>Coordination service for families after a death at home.</p>
+                  <p class="faded">Product design plus the operational automation behind it: intake, scheduling and follow up handled without manual work.</p>
+                </div>
+                <span class="work-tag mono">Product</span>
+              </li>
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2025</span>
+                <h3 data-lines>Schouw</h3>
+                <div class="work-text">
+                  <p>Inspection reporting software for surveyors.</p>
+                  <p class="faded">Structured reporting in the field, exports that hold up afterwards. Built to be boring in the right ways.</p>
+                </div>
+                <span class="work-tag mono">Product</span>
+              </li>
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2024</span>
+                <h3 data-lines>112Huisdier</h3>
+                <div class="work-text">
+                  <p>Emergency pet care platform.</p>
+                  <p class="faded">Migrated from WordPress to Next.js/Sanity: faster, editor friendly, cheaper to run.</p>
+                </div>
+                <span class="work-tag mono">Product</span>
+              </li>
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2022+</span>
+                <h3 data-lines>Data collection systems</h3>
+                <div class="work-text">
+                  <p>Scrapers, enrichment workflows and proxy infrastructure.</p>
+                  <p class="faded">Clean datasets for pricing intelligence and research. 6M+ records across pipelines built to fail loudly and recover quietly.</p>
+                </div>
+                <span class="work-tag mono">System</span>
+              </li>
+              <li class="work">
+                <span class="rule" aria-hidden="true"></span>
+                <span class="work-year mono">2022+</span>
+                <h3 data-lines>Client work</h3>
+                <div class="work-text">
+                  <p>Dutch web platforms and ecommerce builds.</p>
+                  <p class="faded">Full lifecycle: UI, development, CMS setup, payments and integrations, SEO structure, ongoing support after launch.</p>
+                </div>
+                <span class="work-tag mono">Client</span>
+              </li>
+            </ol>
+            <p class="colophon">
+              Several of these live under <a class="inline-link" href="https://www.rainvalley.nl" target="_blank" rel="noopener">Rainvalley</a>, my solo software studio.
+            </p>
+          </div>
+        </section>
 
-        <footer>
-          <span class="footname">Kyran Janssen &middot; 2026</span>
-          <span class="dot" aria-hidden="true"></span>
-        </footer>
-      </div>
+        <section id="about" class="section" aria-labelledby="about-h">
+          <span class="rule" aria-hidden="true"></span>
+          <div class="grid">
+            <div class="section-head">
+              <span class="index mono" aria-hidden="true">03</span>
+              <h2 id="about-h" class="mono">About</h2>
+            </div>
+            <div class="about-body">
+              <p class="first">
+                <span class="lead" data-lines>Four years owning the frontend across high traffic platforms, while building and shipping my own products on the side, from comparison engines to coordination software.</span>
+                <span class="rest">I prefer software that lasts: built calmly, documented properly, no ceremony.</span>
+              </p>
+              <p class="second">Open to work, and to problems that are more interesting than they look.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="contact" class="section" aria-labelledby="contact-h">
+          <span class="rule" aria-hidden="true"></span>
+          <div class="grid">
+            <div class="section-head">
+              <span class="index mono" aria-hidden="true">04</span>
+              <h2 id="contact-h" class="mono">Contact</h2>
+            </div>
+            <p class="pitch" data-lines>If you have something worth building, or worth automating, write.</p>
+            <ul class="contact-links" role="list">
+              <li><a class="big-link ink-link" href="https://linkedin.com/in/kyranjanssen">LinkedIn</a></li>
+              <li><a class="big-link ink-link" href="https://github.com/towa0">GitHub</a></li>
+            </ul>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer grid">
+        <p class="mono">Kyran Janssen &middot; 2026</p>
+      </footer>
     </div>
-
-    <script>
-      (function () {
-        var root = document.documentElement;
-        var intro = document.getElementById("intro");
-        if (!root.classList.contains("intro-on")) {
-          intro.remove();
-          return;
-        }
-
-        var rain = document.getElementById("introRain");
-        for (var i = 0; i < 46; i++) {
-          var drop = document.createElement("i");
-          drop.style.left = (Math.random() * 100).toFixed(2) + "%";
-          drop.style.height = (60 + Math.random() * 140).toFixed(0) + "px";
-          drop.style.opacity = (0.3 + Math.random() * 0.7).toFixed(2);
-          drop.style.animationDuration =
-            (0.55 + Math.random() * 0.6).toFixed(2) + "s";
-          drop.style.animationDelay = (-Math.random() * 1.2).toFixed(2) + "s";
-          rain.appendChild(drop);
-        }
-
-        var count = document.getElementById("introCount");
-        var duration = 1500;
-        var t0 = performance.now();
-        (function tick(now) {
-          var p = Math.min((now - t0) / duration, 1);
-          var eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-          count.textContent = String(Math.round(eased * 100)).padStart(3, "0");
-          if (p < 1) requestAnimationFrame(tick);
-        })(t0);
-
-        var strips = intro.querySelectorAll(".intro-strips span");
-        strips.forEach(function (s, i) {
-          s.style.transitionDelay = (0.12 + i * 0.07).toFixed(2) + "s";
-        });
-
-        setTimeout(function () {
-          intro.classList.add("leave");
-          setTimeout(function () {
-            root.classList.remove("intro-hold");
-          }, 450);
-          setTimeout(function () {
-            root.classList.remove("intro-on");
-            intro.remove();
-          }, 1800);
-        }, 1850);
-      })();
-
-      (function () {
-        var WORKS = [
-          {
-            name: "Koffiemeister",
-            desc: "Coffee machine comparison platform.",
-            detail:
-              "Next.js + Sanity. 40+ machines, a personalised recommendation engine, and the content pipeline that keeps it current.",
-            year: "2024",
-            tag: "Product",
-          },
-          {
-            name: "StilteZorg",
-            desc: "Coordination service for families after a death at home.",
-            detail:
-              "Product design plus the operational automation behind it: intake, scheduling and follow up handled without manual work.",
-            year: "2025",
-            tag: "Product",
-          },
-          {
-            name: "Schouw",
-            desc: "Inspection reporting software for surveyors.",
-            detail:
-              "Structured reporting in the field, exports that hold up afterwards. Built to be boring in the right ways.",
-            year: "2025",
-            tag: "Product",
-          },
-          {
-            name: "112Huisdier",
-            desc: "Emergency pet care platform.",
-            detail:
-              "Migrated from WordPress to Next.js/Sanity: faster, editor friendly, cheaper to run.",
-            year: "2024",
-            tag: "Product",
-          },
-          {
-            name: "Data collection systems",
-            desc: "Scrapers, enrichment workflows and proxy infrastructure.",
-            detail:
-              "Clean datasets for pricing intelligence and research. 6M+ records across pipelines built to fail loudly and recover quietly.",
-            year: "2022+",
-            tag: "System",
-          },
-          {
-            name: "Client work",
-            desc: "Dutch web platforms and ecommerce builds.",
-            detail:
-              "Full lifecycle: UI, development, CMS setup, payments and integrations, SEO structure, ongoing support after launch.",
-            year: "2022+",
-            tag: "Client",
-          },
-        ];
-
-        var list = document.getElementById("worklist");
-        WORKS.forEach(function (item) {
-          var row = document.createElement("div");
-          row.className = "workrow";
-          row.setAttribute("data-work-row", "");
-          row.tabIndex = 0;
-          row.innerHTML =
-            '<span class="mark" data-mark aria-hidden="true"></span>' +
-            '<div class="workhead">' +
-            '<h3 class="worktitle" data-title></h3>' +
-            '<span class="spacer"></span>' +
-            '<span class="tag"></span>' +
-            '<span class="year"></span>' +
-            "</div>" +
-            '<p class="desc"></p>' +
-            '<div class="detailwrap" data-detail><p class="detail"></p></div>';
-          row.querySelector(".worktitle").textContent = item.name;
-          row.querySelector(".tag").textContent = item.tag;
-          row.querySelector(".year").textContent = item.year;
-          row.querySelector(".desc").textContent = item.desc;
-          row.querySelector(".detail").textContent = item.detail;
-          list.appendChild(row);
-        });
-
-        var reduced = window.matchMedia(
-          "(prefers-reduced-motion: reduce)",
-        ).matches;
-        var ease = "cubic-bezier(0.16, 1, 0.3, 1)";
-
-        var reveals = Array.prototype.slice.call(
-          document.querySelectorAll("[data-reveal]"),
-        );
-        var rules = Array.prototype.slice.call(
-          document.querySelectorAll("[data-rule]"),
-        );
-        if (!reduced) {
-          var io = new IntersectionObserver(
-            function (entries) {
-              entries.forEach(function (e) {
-                if (!e.isIntersecting) return;
-                var el = e.target;
-                if (el.hasAttribute("data-rule")) {
-                  el.style.transition = "transform 0.8s " + ease;
-                  el.style.transform = "scaleX(1)";
-                } else {
-                  el.style.transition =
-                    "opacity 0.7s " + ease + ", transform 0.7s " + ease;
-                  el.style.opacity = "1";
-                  el.style.transform = "translateY(0) scale(1)";
-                }
-                io.unobserve(el);
-              });
-            },
-            { threshold: 0.15 },
-          );
-          reveals.concat(rules).forEach(function (el) {
-            io.observe(el);
-          });
-        } else {
-          reveals.concat(rules).forEach(function (el) {
-            el.style.opacity = "1";
-            el.style.transform = "none";
-          });
-        }
-
-        document.querySelectorAll("[data-work-row]").forEach(function (row) {
-          var on = function () {
-            if (!reduced) row.style.transform = "translateX(8px)";
-            var mark = row.querySelector("[data-mark]");
-            if (mark) mark.style.opacity = "1";
-            var title = row.querySelector("[data-title]");
-            if (title) title.style.color = "#000";
-            var d = row.querySelector("[data-detail]");
-            if (d) {
-              d.style.gridTemplateRows = "1fr";
-              d.style.opacity = "1";
-            }
-          };
-          var off = function () {
-            row.style.transform = "translateX(0)";
-            var mark = row.querySelector("[data-mark]");
-            if (mark) mark.style.opacity = "0";
-            var title = row.querySelector("[data-title]");
-            if (title) title.style.color = "#1B1917";
-            var d = row.querySelector("[data-detail]");
-            if (d) {
-              d.style.gridTemplateRows = "0fr";
-              d.style.opacity = "0";
-            }
-          };
-          row.addEventListener("mouseenter", on);
-          row.addEventListener("mouseleave", off);
-          row.addEventListener("focus", on);
-          row.addEventListener("blur", off);
-        });
-
-        var glyph = document.getElementById("glyph-ma");
-        var sections = ["work", "about", "contact"]
-          .map(function (id) {
-            return document.getElementById(id);
-          })
-          .filter(Boolean);
-        function onScroll() {
-          if (glyph && !reduced) {
-            var r = glyph.getBoundingClientRect();
-            var p =
-              (r.top + r.height / 2 - window.innerHeight / 2) /
-              window.innerHeight;
-            glyph.style.transform = "translateY(" + (p * 36).toFixed(1) + "px)";
-          }
-          var current = null;
-          sections.forEach(function (s) {
-            if (s.getBoundingClientRect().top < window.innerHeight * 0.4)
-              current = s.id;
-          });
-          document.querySelectorAll("[data-nav]").forEach(function (a) {
-            var dot = a.querySelector("[data-navdot]");
-            if (dot)
-              dot.style.opacity =
-                a.getAttribute("data-nav") === current ? "1" : "0";
-          });
-        }
-        window.addEventListener("scroll", onScroll, { passive: true });
-        onScroll();
-      })();
-    </script>
   </body>
 </html>
