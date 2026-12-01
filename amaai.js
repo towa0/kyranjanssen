@@ -1,4 +1,4 @@
-/* 雨間 — motion layer. Content is fully present without this file. */
+/* 雨間 (amaai) — motion layer. Content is fully present without this file. */
 (function () {
   "use strict";
 
@@ -34,50 +34,65 @@
     window.SplitText;
 
   if (!motion) {
-    var unused = document.querySelector(".drop");
-    if (unused) unused.remove();
+    document.querySelectorAll(".drop, .drop-seed").forEach(function (el) {
+      el.remove();
+    });
     root.classList.remove("motion", "intro");
     root.classList.add("ready");
     return;
   }
 
   gsap.registerPlugin(window.ScrollTrigger, window.SplitText);
-  // ?amema-debug pauses the global timeline so frames can be stepped (dev only).
-  if (/amema-debug/.test(location.search)) {
-    gsap.globalTimeline.pause();
-    window.__amema = gsap;
-  }
   var ScrollTrigger = window.ScrollTrigger;
   var SplitText = window.SplitText;
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   var hero = document.querySelector(".hero");
   var heroName = document.querySelector(".hero-name");
-  var heroBits = document.querySelectorAll(".hero-name, .amema, .tagline, .hero-foot");
+  var heroBits = document.querySelectorAll(".hero-name, .amaai, .tagline, .hero-foot");
 
   /* Hide-until-ready is done in CSS; from here on GSAP owns the initial states. */
   function reveal(els) {
     gsap.set(els, { visibility: "visible" });
   }
 
-  var fontsReady = Promise.race([
-    document.fonts ? document.fonts.ready : Promise.resolve(),
-    new Promise(function (r) {
-      setTimeout(r, 900);
-    }),
-  ]);
+  /*
+   * Gambarino comes from Fontshare's CDN via a non-blocking stylesheet. Wait for
+   * the stylesheet, then the face itself, but never longer than FONT_TIMEOUT: on a
+   * slow or blocked CDN the page animates in with the metric-matched fallback and
+   * swaps later (SplitText autoSplit re-splits headings when the face arrives).
+   */
+  var FONT_TIMEOUT = 1200;
+  function waitForDisplayFont() {
+    // Settles when the Fontshare stylesheet loads or fails (see the inline head script).
+    var sheet = window.amaaiFontCss || Promise.resolve();
+    var face = sheet.then(function () {
+      if (!document.fonts || !document.fonts.load) return;
+      return document.fonts.load('400 100px "Gambarino"').then(null, function () {});
+    });
+    // Body and mono faces are local; settle them too so splits measure final metrics.
+    var rest = document.fonts ? document.fonts.ready : Promise.resolve();
+    return Promise.race([
+      Promise.all([face, rest]),
+      new Promise(function (r) {
+        setTimeout(r, FONT_TIMEOUT);
+      }),
+    ]);
+  }
+  var fontsReady = waitForDisplayFont();
 
   /* ---------- 1. Ink drop intro ---------- */
-  function playIntro(onLand) {
+  function playIntro() {
     var canvas = document.querySelector(".drop");
     var page = document.querySelector(".page");
     if (!root.classList.contains("intro") || !canvas) {
       if (canvas) canvas.remove();
-      onLand(0.15);
+      var seedEl = document.querySelector(".drop-seed");
+      if (seedEl) seedEl.remove();
       return null;
     }
     try {
-      sessionStorage.setItem("amema-intro", "1");
+      sessionStorage.setItem("amaai-intro", "1");
     } catch (e) {}
 
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -92,15 +107,21 @@
     var y = vh * 0.46;
     var cover = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) * 1.04;
     var sy = window.scrollY;
-    var s = { dropY: -24, dropA: 1, stretch: 1.5, r: 0, ringA: 0, reveal: 0 };
+    var s = { dropY: 14, size: 1, dropA: 1, stretch: 1, r: 0, ringA: 0, reveal: 0 };
+    var seed = document.querySelector(".drop-seed");
 
     function draw() {
+      if (seed) {
+        seed.remove();
+        seed = null;
+      }
       ctx.clearRect(0, 0, vw, vh);
       ctx.fillStyle = "#1c1b1a";
-      if (s.dropA > 0) {
+      if (s.dropA > 0 && s.size > 0) {
+        var rad = 4.6 * s.size;
         ctx.globalAlpha = s.dropA;
         ctx.beginPath();
-        ctx.ellipse(x, s.dropY, 4.6 / Math.sqrt(s.stretch), 4.6 * s.stretch, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, s.dropY, rad / Math.sqrt(s.stretch), rad * s.stretch, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       if (s.ringA > 0.002) {
@@ -125,16 +146,37 @@
         off();
       },
     });
-    // Fall: gravity, so the in-curve of the same family
-    tl.to(s, { dropY: y, stretch: 1.9, duration: 0.42, ease: "expo.in" }, 0);
-    // Land: the drop is absorbed into the paper
-    tl.to(s, { dropA: 0, stretch: 0.6, duration: 0.12, ease: "power1.out" }, 0.42);
-    // One thin ripple; the page is revealed just inside it
-    tl.fromTo(s, { r: 0, ringA: 0.9 }, { r: cover, duration: 0.86, ease: EASE }, 0.42);
-    tl.to(s, { ringA: 0, duration: 0.5, ease: "power1.in" }, 0.78);
-    tl.to(s, { reveal: 0.985, duration: 0.86, ease: EASE }, 0.45);
+    // 0.00 The drop hangs at the top edge (painted by .drop-seed before any JS),
+    //      gathering weight for a moment.
+    tl.to(s, { stretch: 1.25, duration: 0.15, ease: EASE }, 0);
+    // 0.15 It only lets go once the display face is ready (or FONT_TIMEOUT passed).
+    tl.call(
+      function () {
+        if (fontDone || skipped) return;
+        tl.pause();
+        fontsReady.then(function () {
+          if (!skipped) tl.resume();
+        });
+      },
+      null,
+      0.15
+    );
+    // 0.15 Fall: gravity, so the in-curve of the same family
+    tl.to(s, { dropY: y, stretch: 1.9, duration: 0.38, ease: "expo.in" }, 0.15);
+    // 0.53 Land: the drop is absorbed into the paper
+    tl.to(s, { dropA: 0, stretch: 0.6, duration: 0.1, ease: "power1.out" }, 0.53);
+    // One thin ripple; the page is revealed just inside it. Ends at 1.33s.
+    tl.fromTo(s, { r: 0, ringA: 0.85 }, { r: cover, duration: 0.8, ease: EASE }, 0.53);
+    tl.to(s, { ringA: 0, duration: 0.45, ease: "power1.in" }, 0.86);
+    tl.to(s, { reveal: 0.985, duration: 0.77, ease: EASE }, 0.56);
+    // The name starts rising as the ripple passes it.
+    tl.call(function () {
+      heroEntrance(0);
+    }, null, 0.68);
 
+    var skipped = false;
     function skip() {
+      skipped = true;
       tl.progress(1);
       if (heroTl) heroTl.progress(1);
     }
@@ -149,7 +191,6 @@
     });
 
     draw();
-    onLand(0.62);
     return tl;
   }
 
@@ -187,9 +228,9 @@
 
     heroName.classList.add("rising");
     heroName.style.filter = "url(#bleed)";
-    gsap.set(nameChars, { yPercent: 118 });
+    gsap.set(nameChars, { yPercent: 140 });
     gsap.set(".tagline, .hero-foot", { autoAlpha: 0, y: 22 });
-    gsap.set(".amema span", { autoAlpha: 0, y: -16 });
+    gsap.set(".amaai span", { autoAlpha: 0, y: -16 });
     gsap.set(".seal", { autoAlpha: 0, scale: 1.9 });
     reveal(heroBits);
 
@@ -204,7 +245,7 @@
     heroTl
       .to(nameChars, { yPercent: 0, duration: 1.1, ease: EASE, stagger: 0.035 }, 0)
       .to(ink, { k: 0, duration: 1.15, ease: "expo.inOut", onUpdate: setInk }, 0)
-      .to(".amema span", { autoAlpha: 1, y: 0, duration: 1, ease: EASE }, 0.35)
+      .to(".amaai span", { autoAlpha: 1, y: 0, duration: 1, ease: EASE }, 0.35)
       .to(".seal", { autoAlpha: 1, scale: 1, duration: 0.6, ease: EASE }, 0.75)
       .to(".tagline", { autoAlpha: 1, y: 0, duration: 1, ease: EASE }, 0.45)
       .to(".hero-foot", { autoAlpha: 1, y: 0, duration: 1, ease: EASE }, 0.6);
@@ -382,7 +423,7 @@
             m.classList.add("split-mask");
           });
           return gsap.from(self.lines, {
-            yPercent: 120,
+            yPercent: 135,
             duration: 1.1,
             ease: EASE,
             stagger: 0.09,
@@ -419,7 +460,7 @@
       var inner = [];
       words.forEach(function (w, i) {
         var outer = document.createElement("span");
-        outer.className = "w split-mask";
+        outer.className = "w";
         var s = document.createElement("span");
         s.textContent = w;
         outer.appendChild(s);
@@ -440,16 +481,22 @@
 
   /* ---------- Boot ---------- */
   root.classList.add("ready");
-  var t0 = gsap.globalTimeline.time();
-  // The drop needs no fonts, so it falls immediately; type waits for its face.
-  playIntro(function (delay) {
-    fontsReady.then(function () {
-      var waited = gsap.globalTimeline.time() - t0;
-      heroEntrance(Math.max(0, delay - waited));
-      stacks();
-      headings();
-      hairlines();
+  var fontDone = false;
+  // The intro starts at once and gates its own fall on the font; the hero name
+  // and every split wait for the font (capped by FONT_TIMEOUT).
+  var intro = playIntro();
+  fontsReady.then(function () {
+    fontDone = true;
+    if (!intro) heroEntrance(0.15);
+    stacks();
+    headings();
+    hairlines();
+    ScrollTrigger.refresh();
+  });
+  // A late swap (slow CDN) changes line heights slightly; re-measure triggers.
+  if (document.fonts && document.fonts.addEventListener) {
+    document.fonts.addEventListener("loadingdone", function () {
       ScrollTrigger.refresh();
     });
-  });
+  }
 })();
